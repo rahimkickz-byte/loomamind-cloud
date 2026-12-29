@@ -4,307 +4,654 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
-  <title>loomamind-cloud — Repository Explorer</title>
+  <meta name="description" content="Practice stock orders with a free, simulation-only paper trading account.">
+  <link rel="icon" href="data:,">
+  <title>Paper Trading — Practice with a virtual portfolio</title>
   <style>
     :root {
       color-scheme: dark;
-      --bg: #0f1219;
-      --panel: #161b26;
-      --panel-raised: #1d2433;
-      --border: #2b354a;
-      --text: #eef2f7;
-      --muted: #9aa6bc;
-      --accent: #8b5cf6;
+      --bg: #0b1220;
+      --panel: #121d30;
+      --panel-raised: #19263b;
+      --border: #293951;
+      --text: #eef4fc;
+      --muted: #9eacc0;
+      --accent: #5b9cff;
+      --green: #42d6a0;
+      --red: #ff7884;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     }
 
     * { box-sizing: border-box; }
-
-    body {
-      height: 100vh;
-      min-height: 360px;
-      margin: 0;
-      display: flex;
-      flex-direction: column;
-      background: var(--bg);
-      color: var(--text);
-      font: 14px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    body { min-width: 320px; min-height: 100vh; margin: 0; background: var(--bg); color: var(--text); }
+    button, input, select { font: inherit; }
+    button, select { cursor: pointer; }
+    a { color: #a9cbff; }
+    .shell { width: min(1160px, calc(100% - 32px)); margin: 0 auto; }
+    .topbar { border-bottom: 1px solid var(--border); background: #101a2b; }
+    .topbar-inner { min-height: 68px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .brand { font-size: 17px; font-weight: 800; letter-spacing: -.03em; }
+    .brand span { color: var(--accent); }
+    .top-links { display: flex; gap: 18px; align-items: center; font-size: 13px; }
+    .top-links a { text-decoration: none; }
+    .top-links a:hover { text-decoration: underline; }
+    main { padding: 26px 0 48px; }
+    .intro { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; margin-bottom: 18px; }
+    h1 { margin: 0 0 6px; font-size: clamp(24px, 4vw, 34px); letter-spacing: -.04em; }
+    h2 { margin: 0; font-size: 16px; }
+    h3 { margin: 0; font-size: 14px; }
+    p { margin: 0; }
+    .muted { color: var(--muted); }
+    .intro p { max-width: 650px; font-size: 14px; line-height: 1.55; }
+    .badge { display: inline-flex; align-items: center; gap: 7px; border: 1px solid #34624f; border-radius: 999px; padding: 7px 10px; color: #b9f4dc; background: #15372f; font-size: 11px; font-weight: 750; white-space: nowrap; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); }
+    .disclaimer { margin-bottom: 18px; padding: 13px 15px; border: 1px solid #5b4e2d; border-radius: 12px; color: #f4dfae; background: #302817; font-size: 12px; line-height: 1.55; }
+    .summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 16px; }
+    .card, .panel { min-width: 0; border: 1px solid var(--border); border-radius: 14px; background: var(--panel); }
+    .card { padding: 15px 17px; }
+    .card-label { color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+    .card-value { margin-top: 7px; font-size: 23px; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .card-note { margin-top: 4px; color: var(--muted); font-size: 11px; }
+    .workspace { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(300px, .85fr); gap: 14px; align-items: start; }
+    .panel { padding: 17px; }
+    .panel-heading { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; }
+    .watchlist { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 18px; }
+    .ticker { min-width: 0; padding: 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--panel-raised); color: var(--text); text-align: left; }
+    .ticker:hover, .ticker.active { border-color: var(--accent); background: #1b3150; }
+    .ticker-head, .ticker-foot { display: flex; justify-content: space-between; gap: 6px; }
+    .ticker-symbol { font-size: 12px; font-weight: 800; }
+    .ticker-change { font-size: 10px; font-weight: 700; }
+    .ticker-price { margin: 7px 0 3px; font-size: 15px; font-weight: 750; font-variant-numeric: tabular-nums; }
+    .ticker-name { overflow: hidden; color: var(--muted); font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+    .up { color: var(--green); }
+    .down { color: var(--red); }
+    .quote-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+    .quote-symbol { font-size: 23px; font-weight: 850; letter-spacing: -.03em; }
+    .quote-name { margin-top: 3px; color: var(--muted); font-size: 12px; }
+    .quote-price { text-align: right; font-size: 23px; font-weight: 850; font-variant-numeric: tabular-nums; }
+    .quote-move { margin-top: 3px; text-align: right; font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .chart-wrap { height: 205px; margin-top: 16px; overflow: hidden; border: 1px solid var(--border); border-radius: 10px; background: #0e1828; }
+    canvas { display: block; width: 100%; height: 100%; }
+    .section-title { margin: 20px 0 10px; }
+    .table-wrap { min-width: 0; max-width: 100%; overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; white-space: nowrap; }
+    th { padding: 9px 8px; color: var(--muted); font-size: 10px; text-align: left; text-transform: uppercase; letter-spacing: .04em; }
+    td { padding: 10px 8px; border-top: 1px solid #24334a; font-variant-numeric: tabular-nums; }
+    .right { text-align: right; }
+    .empty { padding: 18px 8px; color: var(--muted); text-align: center; }
+    .ticket-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; padding: 4px; border: 1px solid var(--border); border-radius: 11px; background: #0e1828; }
+    .side-button { padding: 9px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font-size: 12px; font-weight: 800; }
+    .side-button.buy.active { background: #167653; color: white; }
+    .side-button.sell.active { background: #a23c50; color: white; }
+    form { display: grid; gap: 13px; margin-top: 15px; }
+    label { display: grid; gap: 6px; color: #c7d3e2; font-size: 11px; font-weight: 700; }
+    input, select { width: 100%; min-height: 40px; padding: 9px 10px; border: 1px solid var(--border); border-radius: 9px; outline: none; background: #0e1828; color: var(--text); }
+    input:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .estimate { display: grid; gap: 9px; padding: 12px; border: 1px solid var(--border); border-radius: 10px; background: #0e1828; font-size: 12px; }
+    .estimate-row { display: flex; justify-content: space-between; gap: 10px; }
+    .estimate-row strong { font-variant-numeric: tabular-nums; }
+    .primary, .secondary, .cancel { min-height: 40px; padding: 9px 12px; border: 1px solid transparent; border-radius: 9px; color: white; font-size: 12px; font-weight: 800; }
+    .primary { background: #347bd8; }
+    .primary:hover { background: #438cec; }
+    .secondary { border-color: var(--border); background: var(--panel-raised); color: var(--text); }
+    .secondary:hover { border-color: #526783; }
+    .cancel { min-height: auto; padding: 5px 8px; border-color: #633742; background: #3a202b; color: #ffb2bb; font-size: 10px; }
+    .button-row { display: flex; gap: 8px; margin-top: 12px; }
+    .button-row button { flex: 1; }
+    .fine-print { margin-top: 12px; color: var(--muted); font-size: 10px; line-height: 1.5; }
+    #notice { min-height: 18px; margin-top: 10px; font-size: 11px; line-height: 1.4; }
+    #notice.error { color: #ff9aa4; }
+    #notice.success { color: #88e7c1; }
+    .hidden { display: none; }
+    .footer { margin-top: 18px; color: var(--muted); font-size: 11px; line-height: 1.6; }
+    @media (max-width: 760px) {
+      .workspace { grid-template-columns: minmax(0, 1fr); }
+      .intro { flex-direction: column; }
+      .summary { gap: 8px; }
+      .card { padding: 12px; }
+      .card-value { font-size: 19px; }
     }
-
-    header {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      padding: 12px 18px;
-      border-bottom: 1px solid var(--border);
-      background: var(--panel);
-    }
-
-    .title { font-size: 16px; font-weight: 700; }
-    .meta { color: var(--muted); font-size: 12px; }
-    .layout { flex: 1; display: flex; min-height: 0; }
-
-    aside {
-      display: flex;
-      flex: 0 0 320px;
-      flex-direction: column;
-      min-height: 0;
-      border-right: 1px solid var(--border);
-      background: var(--panel);
-    }
-
-    .search-wrap { padding: 10px; border-bottom: 1px solid var(--border); }
-
-    input[type="search"] {
-      width: 100%;
-      padding: 8px 10px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      outline: none;
-      background: var(--panel-raised);
-      color: var(--text);
-      font-size: 13px;
-    }
-
-    input[type="search"]:focus-visible, button:focus-visible {
-      outline: 2px solid var(--accent);
-      outline-offset: 2px;
-    }
-
-    .file-list { flex: 1; overflow: auto; padding: 6px; }
-
-    .file-item {
-      display: flex;
-      width: 100%;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 2px;
-      padding: 8px 10px;
-      border: 1px solid transparent;
-      border-radius: 8px;
-      background: transparent;
-      color: var(--text);
-      cursor: pointer;
-      text-align: left;
-      font-size: 12.5px;
-    }
-
-    .file-item:hover { background: var(--panel-raised); }
-    .file-item.active { border-color: #8b5cf680; background: #8b5cf638; }
-    .file-path { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .file-size { flex-shrink: 0; color: var(--muted); font-size: 11px; }
-    main { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; }
-
-    .toolbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 10px 16px;
-      border-bottom: 1px solid var(--border);
-      background: var(--panel-raised);
-    }
-
-    .cur-path {
-      overflow: hidden;
-      font: 600 13px ui-monospace, SFMono-Regular, Menlo, monospace;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    .actions { display: flex; flex-shrink: 0; align-items: center; gap: 10px; }
-
-    button.copy {
-      padding: 6px 12px;
-      border: 0;
-      border-radius: 8px;
-      background: var(--accent);
-      color: white;
-      cursor: pointer;
-      font-size: 12px;
-      font-weight: 600;
-    }
-
-    button.copy:hover { opacity: .9; }
-
-    pre {
-      flex: 1;
-      overflow: auto;
-      margin: 0;
-      padding: 16px;
-      background: #0b0e14;
-      color: #dce4f2;
-      font: 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
-      tab-size: 2;
-      white-space: pre;
-    }
-
-    @media (max-width: 720px) {
-      .layout { flex-direction: column; }
-      aside { flex: 0 0 36vh; border-right: 0; border-bottom: 1px solid var(--border); }
-      .actions .meta { display: none; }
+    @media (max-width: 480px) {
+      .shell { width: min(100% - 20px, 1160px); }
+      .topbar-inner { min-height: 58px; flex-wrap: wrap; padding: 10px 0; }
+      .top-links { width: 100%; justify-content: space-between; gap: 8px; font-size: 11px; }
+      main { padding-top: 20px; }
+      .summary { grid-template-columns: 1fr; }
+      .summary .card { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+      .card-value { margin: 0; font-size: 16px; }
+      .card-note { display: none; }
+      .watchlist { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .panel { padding: 13px; }
     }
   </style>
 </head>
 <body>
-  <header>
-    <div>
-      <div class="title">loomamind-cloud <span id="fileCount" class="meta">Loading repository…</span></div>
-      <div class="meta">Browse and copy files from the public GitHub repository</div>
+  <header class="topbar">
+    <div class="shell topbar-inner">
+      <div class="brand">Paper<span>Trades</span></div>
+      <nav class="top-links" aria-label="Site navigation">
+        <a href="#markets">Markets</a>
+        <a href="#portfolio">Portfolio</a>
+        <a href="https://github.com/rahimkickz-byte/loomamind-cloud/issues/new?title=Paper%20trading%20MVP%20feedback">Feedback</a>
+        <a href="explorer/">Repository Explorer</a>
+      </nav>
     </div>
-    <a class="meta" href="https://github.com/rahimkickz-byte/loomamind-cloud" target="_blank" rel="noopener noreferrer">View on GitHub ↗</a>
   </header>
-  <div class="layout">
-    <aside aria-label="Repository files">
-      <div class="search-wrap"><input id="q" type="search" placeholder="Filter files by name…" aria-label="Filter files by name"></div>
-      <div id="list" class="file-list" aria-live="polite"></div>
-    </aside>
-    <main>
-      <div class="toolbar">
-        <div id="curPath" class="cur-path">Select a file</div>
-        <div class="actions">
-          <span id="curStats" class="meta"></span>
-          <button id="copyBtn" class="copy" type="button" disabled>Copy Code</button>
-        </div>
+
+  <main class="shell">
+    <section class="intro">
+      <div>
+        <h1>Practice trading. No real money.</h1>
+        <p class="muted">Explore familiar ticker symbols, place practice orders, and see how they change a virtual portfolio. No brokerage account required.</p>
       </div>
-      <pre id="viewer" aria-label="File contents"></pre>
-    </main>
-  </div>
+      <span class="badge"><span class="dot" aria-hidden="true"></span> Free paper-trading demo</span>
+    </section>
+
+    <aside class="disclaimer">
+      <strong>Simulation only:</strong> Quotes and fills are generated for demonstration and are not real-time market data or executable orders. This educational tool is not investment advice, a broker, or an investment adviser. Your practice account is saved only in this browser; do not enter personal or brokerage information.
+    </aside>
+
+    <section class="summary" aria-label="Practice account summary">
+      <div class="card">
+        <div><div class="card-label">Virtual account value</div><div class="card-note">Cash plus simulated holdings</div></div>
+        <div id="accountValue" class="card-value">$100,000.00</div>
+      </div>
+      <div class="card">
+        <div><div class="card-label">Cash balance</div><div class="card-note">Unspent virtual cash</div></div>
+        <div id="cashBalance" class="card-value">$100,000.00</div>
+      </div>
+      <div class="card">
+        <div><div class="card-label">Available to trade</div><div class="card-note">After open buy-limit reservations</div></div>
+        <div id="buyingPower" class="card-value">$100,000.00</div>
+      </div>
+    </section>
+
+    <div class="workspace">
+      <section class="panel" id="markets" aria-labelledby="marketsTitle">
+        <div class="panel-heading">
+          <h2 id="marketsTitle">Markets</h2>
+          <span class="muted" style="font-size: 10px">Simulated prices</span>
+        </div>
+        <div id="watchlist" class="watchlist"></div>
+        <div class="quote-header">
+          <div>
+            <div id="quoteSymbol" class="quote-symbol">AAPL</div>
+            <div id="quoteName" class="quote-name">Apple Inc.</div>
+          </div>
+          <div>
+            <div id="quotePrice" class="quote-price">$0.00</div>
+            <div id="quoteMove" class="quote-move">—</div>
+          </div>
+        </div>
+        <div class="chart-wrap"><canvas id="priceChart" aria-label="Simulated price history"></canvas></div>
+        <h3 class="section-title">Your holdings</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Symbol</th><th class="right">Shares</th><th class="right">Avg. cost</th><th class="right">Market value</th><th class="right">Unrealized P/L</th></tr></thead>
+            <tbody id="positionsBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="ticketTitle">
+        <div class="panel-heading">
+          <h2 id="ticketTitle">Practice order</h2>
+          <span id="ticketSymbol" class="badge">AAPL</span>
+        </div>
+        <div class="ticket-controls" role="group" aria-label="Order side">
+          <button id="buyButton" class="side-button buy active" type="button" aria-pressed="true">Buy</button>
+          <button id="sellButton" class="side-button sell" type="button" aria-pressed="false">Sell</button>
+        </div>
+        <form id="orderForm" novalidate>
+          <label for="orderType">Order type
+            <select id="orderType">
+              <option value="MARKET">Market</option>
+              <option value="LIMIT">Limit</option>
+            </select>
+          </label>
+          <label for="quantity">Quantity (whole shares)
+            <input id="quantity" type="number" min="1" step="1" value="10" inputmode="numeric" required>
+          </label>
+          <label id="limitPriceWrap" class="hidden" for="limitPrice">Limit price
+            <input id="limitPrice" type="number" min="0.01" step="0.01" inputmode="decimal">
+          </label>
+          <div class="estimate" aria-live="polite">
+            <div class="estimate-row"><span class="muted">Estimated order value</span><strong id="estimateValue">$0.00</strong></div>
+            <div class="estimate-row"><span class="muted">Practice fee</span><strong>$0.00</strong></div>
+            <div class="estimate-row"><span>Estimated total</span><strong id="estimateTotal">$0.00</strong></div>
+          </div>
+          <button id="submitOrder" class="primary" type="submit">Place practice buy</button>
+        </form>
+        <div id="notice" role="status" aria-live="polite"></div>
+        <p class="fine-print">Market orders use this demo's current simulated price. Limit orders remain open until a simulated price meets your limit or you cancel them. No order is sent to a market.</p>
+        <h3 class="section-title">Practice orders</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Order</th><th>Symbol</th><th>Side / type</th><th class="right">Qty</th><th class="right">Price</th><th>Status / action</th></tr></thead>
+            <tbody id="ordersBody"></tbody>
+          </table>
+        </div>
+        <div class="button-row">
+          <button id="resetButton" class="secondary" type="button">Reset practice account</button>
+        </div>
+      </section>
+    </div>
+
+    <p class="footer">Practice balances and orders are stored locally in this browser and are not synced to a server. Clearing browser storage resets them. This draft is for product feedback, not real-world trading.</p>
+  </main>
+
   <script>
     "use strict";
 
-    const OWNER = "rahimkickz-byte";
-    const REPOSITORY = "loomamind-cloud";
-    const BRANCH = "main";
-    const API_ROOT = `https://api.github.com/repos/${OWNER}/${REPOSITORY}`;
-    const RAW_ROOT = `https://raw.githubusercontent.com/${OWNER}/${REPOSITORY}/${BRANCH}`;
+    const STORAGE_KEY = "paper-trades-demo-v1";
+    const SEED_CASH = 100000;
+    const symbols = {
+      AAPL: { name: "Apple Inc.", price: 254.20, previous: 252.78 },
+      MSFT: { name: "Microsoft Corp.", price: 444.80, previous: 441.50 },
+      NVDA: { name: "NVIDIA Corp.", price: 142.65, previous: 141.20 },
+      VOO: { name: "Vanguard S&P 500 ETF", price: 551.30, previous: 549.10 },
+      JPM: { name: "JPMorgan Chase & Co.", price: 245.15, previous: 244.40 },
+      "BRK.B": { name: "Berkshire Hathaway B", price: 470.40, previous: 468.90 }
+    };
+    const market = Object.fromEntries(Object.entries(symbols).map(([symbol, quote]) => [
+      symbol,
+      { ...quote, history: Array.from({ length: 32 }, (_, i) => quote.price * (0.997 + i * 0.0001)) }
+    ]));
 
-    const listEl = document.getElementById("list");
-    const viewerEl = document.getElementById("viewer");
-    const curPathEl = document.getElementById("curPath");
-    const curStatsEl = document.getElementById("curStats");
-    const countEl = document.getElementById("fileCount");
-    const queryEl = document.getElementById("q");
-    const copyBtn = document.getElementById("copyBtn");
-    let files = [];
-    let currentFile = null;
-    let currentContent = "";
-
-    function formatBytes(bytes) {
-      if (bytes < 1024) return `${bytes} B`;
-      return `${(bytes / 1024).toFixed(1)} KB`;
+    function emptyAccount() {
+      return { cash: SEED_CASH, positions: {}, orders: [], nextOrderId: 1001 };
     }
 
-    function showMessage(message) {
-      const item = document.createElement("div");
-      item.className = "meta";
-      item.style.padding = "10px";
-      item.textContent = message;
-      listEl.replaceChildren(item);
-    }
-
-    function renderList() {
-      const term = queryEl.value.trim().toLowerCase();
-      const shown = files.filter(file => file.path.toLowerCase().includes(term));
-      listEl.replaceChildren();
-
-      if (!shown.length) {
-        showMessage(term ? "No files match that name." : "No files found.");
-        return;
+    function readAccount() {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return { account: emptyAccount(), warning: "" };
+      const saved = JSON.parse(raw);
+      if (!saved || !Number.isFinite(saved.cash) || saved.cash < 0 ||
+          !saved.positions || typeof saved.positions !== "object" ||
+          !Array.isArray(saved.orders) || !Number.isInteger(saved.nextOrderId)) {
+        throw new Error("Saved practice account is invalid.");
       }
+      const account = emptyAccount();
+      account.cash = saved.cash;
+      account.nextOrderId = Math.max(1001, saved.nextOrderId);
+      for (const symbol of Object.keys(symbols)) {
+        const position = saved.positions[symbol];
+        if (!position) continue;
+        if (!Number.isInteger(position.shares) || position.shares < 0 ||
+            !Number.isFinite(position.avgCost) || position.avgCost < 0) {
+          throw new Error("Saved practice holdings are invalid.");
+        }
+        if (position.shares > 0) account.positions[symbol] = position;
+      }
+      account.orders = saved.orders.filter(order =>
+        order && Number.isInteger(order.id) && Object.hasOwn(symbols, order.symbol) &&
+        ["BUY", "SELL"].includes(order.side) && ["MARKET", "LIMIT"].includes(order.type) &&
+        Number.isInteger(order.quantity) && order.quantity > 0 &&
+        Number.isFinite(order.price) && order.price > 0 &&
+        ["WORKING", "FILLED", "CANCELLED"].includes(order.status) &&
+        typeof order.time === "string"
+      ).slice(0, 100);
+      const reservedCash = account.orders
+        .filter(order => order.status === "WORKING" && order.side === "BUY")
+        .reduce((total, order) => total + order.quantity * order.price, 0);
+      if (reservedCash > account.cash) throw new Error("Saved open orders exceed the available virtual cash.");
+      for (const symbol of Object.keys(symbols)) {
+        const reservedShares = account.orders
+          .filter(order => order.status === "WORKING" && order.side === "SELL" && order.symbol === symbol)
+          .reduce((total, order) => total + order.quantity, 0);
+        if (reservedShares > (account.positions[symbol]?.shares || 0)) {
+          throw new Error("Saved open sell orders exceed the virtual shares held.");
+        }
+      }
+      return { account, warning: "" };
+    }
 
-      for (const file of shown) {
+    let startupWarning = "";
+    let account;
+    try {
+      ({ account, warning: startupWarning } = readAccount());
+    } catch {
+      account = emptyAccount();
+      startupWarning = "We couldn't read the saved practice account, so a fresh virtual account is ready.";
+    }
+    let activeSymbol = "AAPL";
+    let side = "BUY";
+    let noticeTimer = 0;
+
+    const el = id => document.getElementById(id);
+    const money = value => "$" + Number(value).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const reservedCash = () => account.orders
+      .filter(order => order.status === "WORKING" && order.side === "BUY")
+      .reduce((total, order) => total + order.quantity * order.price, 0);
+    const buyingPower = () => Math.max(0, account.cash - reservedCash());
+    const reservedShares = symbol => account.orders
+      .filter(order => order.status === "WORKING" && order.side === "SELL" && order.symbol === symbol)
+      .reduce((total, order) => total + order.quantity, 0);
+
+    function showNotice(message, tone = "") {
+      const notice = el("notice");
+      notice.textContent = message;
+      notice.className = tone;
+      window.clearTimeout(noticeTimer);
+      if (message) noticeTimer = window.setTimeout(() => { notice.textContent = ""; notice.className = ""; }, 6000);
+    }
+
+    function saveAccount() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(account));
+      } catch {
+        showNotice("Browser storage is unavailable; changes may not persist after you leave.", "error");
+      }
+    }
+
+    function accountValue() {
+      return account.cash + Object.entries(account.positions).reduce((total, [symbol, position]) =>
+        total + position.shares * market[symbol].price, 0);
+    }
+
+    function renderWatchlist() {
+      const watchlist = el("watchlist");
+      watchlist.replaceChildren();
+      for (const [symbol, quote] of Object.entries(market)) {
+        const change = quote.price - quote.previous;
         const button = document.createElement("button");
         button.type = "button";
-        button.className = `file-item${currentFile?.path === file.path ? " active" : ""}`;
-        button.setAttribute("aria-current", currentFile?.path === file.path ? "true" : "false");
-
-        const path = document.createElement("span");
-        path.className = "file-path";
-        path.textContent = file.path;
-        path.title = file.path;
-
-        const size = document.createElement("span");
-        size.className = "file-size";
-        size.textContent = formatBytes(file.size || 0);
-
-        button.append(path, size);
-        button.addEventListener("click", () => selectFile(file));
-        listEl.append(button);
-      }
-    }
-
-    async function selectFile(file) {
-      currentFile = file;
-      currentContent = "";
-      curPathEl.textContent = file.path;
-      curStatsEl.textContent = "Loading…";
-      viewerEl.textContent = "";
-      copyBtn.disabled = true;
-      renderList();
-
-      try {
-        const encodedPath = file.path.split("/").map(encodeURIComponent).join("/");
-        const response = await fetch(`${RAW_ROOT}/${encodedPath}`);
-        if (!response.ok) throw new Error(`GitHub returned HTTP ${response.status}.`);
-        const content = await response.text();
-        if (currentFile !== file) return;
-        currentContent = content;
-        viewerEl.textContent = content || "(empty file)";
-        curStatsEl.textContent = `${content ? content.split("\n").length : 0} lines · ${formatBytes(file.size || 0)}`;
-        copyBtn.disabled = !content;
-      } catch (error) {
-        if (currentFile !== file) return;
-        const message = error instanceof Error ? error.message : "Unknown network error.";
-        viewerEl.textContent = `Unable to load this file. ${message}`;
-        curStatsEl.textContent = "Load failed";
-      }
-    }
-
-    async function loadFiles() {
-      try {
-        const response = await fetch(`${API_ROOT}/git/trees/${BRANCH}?recursive=1`, {
-          headers: { Accept: "application/vnd.github+json" }
+        button.className = `ticker${symbol === activeSymbol ? " active" : ""}`;
+        button.setAttribute("aria-pressed", String(symbol === activeSymbol));
+        const head = document.createElement("span");
+        head.className = "ticker-head";
+        const ticker = document.createElement("span");
+        ticker.className = "ticker-symbol";
+        ticker.textContent = symbol;
+        const pct = document.createElement("span");
+        pct.className = `ticker-change ${change >= 0 ? "up" : "down"}`;
+        pct.textContent = `${change >= 0 ? "+" : ""}${(change / quote.previous * 100).toFixed(2)}%`;
+        head.append(ticker, pct);
+        const price = document.createElement("div");
+        price.className = "ticker-price";
+        price.textContent = money(quote.price);
+        const name = document.createElement("div");
+        name.className = "ticker-name";
+        name.textContent = quote.name;
+        button.append(head, price, name);
+        button.addEventListener("click", () => {
+          activeSymbol = symbol;
+          el("limitPrice").value = market[symbol].price.toFixed(2);
+          renderAll();
         });
-        if (!response.ok) throw new Error(`GitHub returned HTTP ${response.status}.`);
-        const data = await response.json();
-        if (data.truncated) throw new Error("GitHub returned a truncated file tree.");
-
-        files = data.tree
-          .filter(entry => entry.type === "blob")
-          .map(entry => ({ path: entry.path, size: entry.size || 0 }))
-          .sort((a, b) => a.path.localeCompare(b.path));
-        countEl.textContent = `· ${files.length} files`;
-        if (!files.length) {
-          showMessage("The repository has no files on the main branch.");
-          return;
-        }
-        renderList();
-        const readme = files.find(file => /^readme(?:\.|$)/i.test(file.path));
-        selectFile(readme || files[0]);
-      } catch (error) {
-        const message = error instanceof Error ? error.message : "Unknown network error.";
-        countEl.textContent = "Repository unavailable";
-        showMessage(`Could not load the GitHub file list. ${message}`);
+        watchlist.append(button);
       }
     }
 
-    queryEl.addEventListener("input", renderList);
-    copyBtn.addEventListener("click", async () => {
-      if (!currentContent) return;
-      try {
-        await navigator.clipboard.writeText(currentContent);
-        copyBtn.textContent = "Copied!";
-        window.setTimeout(() => { copyBtn.textContent = "Copy Code"; }, 1200);
-      } catch {
-        copyBtn.textContent = "Clipboard unavailable";
-        window.setTimeout(() => { copyBtn.textContent = "Copy Code"; }, 1500);
+    function drawChart() {
+      const canvas = el("priceChart");
+      const rect = canvas.getBoundingClientRect();
+      const ratio = window.devicePixelRatio || 1;
+      if (!rect.width || !rect.height) return;
+      canvas.width = Math.round(rect.width * ratio);
+      canvas.height = Math.round(rect.height * ratio);
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      const values = market[activeSymbol].history;
+      const min = Math.min(...values);
+      const max = Math.max(...values);
+      const range = max - min || 1;
+      const pad = { x: 12, y: 18 };
+      const width = rect.width - pad.x * 2;
+      const height = rect.height - pad.y * 2;
+      ctx.clearRect(0, 0, rect.width, rect.height);
+      ctx.strokeStyle = "#26364d";
+      ctx.lineWidth = 1;
+      for (let i = 1; i <= 3; i++) {
+        const y = pad.y + height * i / 4;
+        ctx.beginPath();
+        ctx.moveTo(pad.x, y);
+        ctx.lineTo(rect.width - pad.x, y);
+        ctx.stroke();
       }
-    });
+      ctx.beginPath();
+      values.forEach((value, index) => {
+        const x = pad.x + width * index / Math.max(1, values.length - 1);
+        const y = pad.y + height - ((value - min) / range) * height;
+        if (index === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.strokeStyle = values.at(-1) >= values[0] ? "#42d6a0" : "#ff7884";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
 
-    loadFiles();
+    function renderQuote() {
+      const quote = market[activeSymbol];
+      const change = quote.price - quote.previous;
+      el("quoteSymbol").textContent = activeSymbol;
+      el("ticketSymbol").textContent = activeSymbol;
+      el("quoteName").textContent = quote.name;
+      el("quotePrice").textContent = money(quote.price);
+      const move = el("quoteMove");
+      move.className = `quote-move ${change >= 0 ? "up" : "down"}`;
+      move.textContent = `${change >= 0 ? "+" : ""}${money(change)} (${change >= 0 ? "+" : ""}${(change / quote.previous * 100).toFixed(2)}%)`;
+      drawChart();
+    }
+
+    function addCell(row, text, className = "") {
+      const cell = document.createElement("td");
+      cell.textContent = text;
+      if (className) cell.className = className;
+      row.append(cell);
+      return cell;
+    }
+
+    function renderPositions() {
+      const body = el("positionsBody");
+      body.replaceChildren();
+      const entries = Object.entries(account.positions).filter(([, position]) => position.shares > 0);
+      if (!entries.length) {
+        const row = document.createElement("tr");
+        const cell = addCell(row, "Your practice holdings will appear here.", "empty");
+        cell.colSpan = 5;
+        body.append(row);
+        return;
+      }
+      for (const [symbol, position] of entries) {
+        const value = position.shares * market[symbol].price;
+        const pnl = value - position.shares * position.avgCost;
+        const row = document.createElement("tr");
+        addCell(row, symbol);
+        addCell(row, position.shares.toLocaleString("en-US"), "right");
+        addCell(row, money(position.avgCost), "right");
+        addCell(row, money(value), "right");
+        addCell(row, `${pnl >= 0 ? "+" : ""}${money(pnl)}`, `right ${pnl >= 0 ? "up" : "down"}`);
+        body.append(row);
+      }
+    }
+
+    function renderOrders() {
+      const body = el("ordersBody");
+      body.replaceChildren();
+      if (!account.orders.length) {
+        const row = document.createElement("tr");
+        const cell = addCell(row, "No practice orders yet.", "empty");
+        cell.colSpan = 6;
+        body.append(row);
+        return;
+      }
+      for (const order of account.orders.slice().reverse()) {
+        const row = document.createElement("tr");
+        addCell(row, `PT-${order.id}`);
+        addCell(row, order.symbol);
+        addCell(row, `${order.side} ${order.type}`);
+        addCell(row, order.quantity.toLocaleString("en-US"), "right");
+        addCell(row, money(order.fillPrice || order.price), "right");
+        const actionCell = document.createElement("td");
+        if (order.status === "WORKING") {
+          const cancel = document.createElement("button");
+          cancel.type = "button";
+          cancel.className = "cancel";
+          cancel.textContent = "Cancel";
+          cancel.setAttribute("aria-label", `Cancel order PT-${order.id}`);
+          cancel.addEventListener("click", () => cancelOrder(order.id));
+          actionCell.append(cancel);
+        } else {
+          actionCell.textContent = order.status;
+          actionCell.className = order.status === "FILLED" ? "up" : "muted";
+        }
+        row.append(actionCell);
+        body.append(row);
+      }
+    }
+
+    function updateEstimate() {
+      const rawQuantity = Number(el("quantity").value);
+      const quantity = Number.isSafeInteger(rawQuantity) && rawQuantity > 0 ? rawQuantity : 0;
+      const price = el("orderType").value === "LIMIT" ? Number(el("limitPrice").value) : market[activeSymbol].price;
+      const validPrice = Number.isFinite(price) && price > 0 ? price : 0;
+      const total = quantity * validPrice;
+      el("estimateValue").textContent = money(total);
+      el("estimateTotal").textContent = money(total);
+      el("submitOrder").textContent = `Place practice ${side.toLowerCase()}`;
+    }
+
+    function renderSummary() {
+      el("accountValue").textContent = money(accountValue());
+      el("cashBalance").textContent = money(account.cash);
+      el("buyingPower").textContent = money(buyingPower());
+    }
+
+    function renderAll() {
+      renderWatchlist();
+      renderQuote();
+      renderSummary();
+      renderPositions();
+      renderOrders();
+      updateEstimate();
+    }
+
+    function executeOrder(order, fillPrice) {
+      if (order.side === "BUY") {
+        const position = account.positions[order.symbol] || { shares: 0, avgCost: 0 };
+        const newShares = position.shares + order.quantity;
+        position.avgCost = (position.shares * position.avgCost + order.quantity * fillPrice) / newShares;
+        position.shares = newShares;
+        account.positions[order.symbol] = position;
+        account.cash = Math.round((account.cash - order.quantity * fillPrice) * 100) / 100;
+      } else {
+        const position = account.positions[order.symbol];
+        position.shares -= order.quantity;
+        account.cash = Math.round((account.cash + order.quantity * fillPrice) * 100) / 100;
+        if (position.shares === 0) delete account.positions[order.symbol];
+      }
+      order.status = "FILLED";
+      order.fillPrice = fillPrice;
+    }
+
+    function submitOrder(event) {
+      event.preventDefault();
+      const quantity = Number(el("quantity").value);
+      const type = el("orderType").value;
+      const price = type === "MARKET" ? market[activeSymbol].price : Number(el("limitPrice").value);
+      if (!Number.isSafeInteger(quantity) || quantity < 1) {
+        showNotice("Enter a whole-share quantity of at least 1.", "error");
+        return;
+      }
+      if (!Number.isFinite(price) || price <= 0) {
+        showNotice("Enter a limit price greater than zero.", "error");
+        return;
+      }
+      if (type === "LIMIT" && Math.abs(price * 100 - Math.round(price * 100)) > 1e-8) {
+        showNotice("Limit prices must use increments of one cent.", "error");
+        return;
+      }
+      if (side === "BUY" && quantity * price > buyingPower()) {
+        showNotice("This order is larger than your available virtual buying power.", "error");
+        return;
+      }
+      if (side === "SELL" && quantity > (account.positions[activeSymbol]?.shares || 0) - reservedShares(activeSymbol)) {
+        showNotice("You do not have enough unreserved virtual shares to place this sell order.", "error");
+        return;
+      }
+      const order = {
+        id: account.nextOrderId++,
+        symbol: activeSymbol,
+        side,
+        type,
+        quantity,
+        price,
+        time: new Date().toISOString(),
+        status: type === "MARKET" ? "FILLED" : "WORKING"
+      };
+      account.orders.push(order);
+      if (type === "MARKET") executeOrder(order, price);
+      account.orders = account.orders.slice(-100);
+      saveAccount();
+      showNotice(type === "MARKET" ? `Practice ${side.toLowerCase()} filled at ${money(price)}.` : "Limit order is working; virtual cash or shares are reserved.", "success");
+      renderAll();
+    }
+
+    function cancelOrder(id) {
+      const order = account.orders.find(item => item.id === id && item.status === "WORKING");
+      if (!order) return;
+      order.status = "CANCELLED";
+      saveAccount();
+      showNotice(`Practice order PT-${id} cancelled. Reserved funds or shares are available again.`, "success");
+      renderAll();
+    }
+
+    function stepMarket() {
+      for (const [symbol, quote] of Object.entries(market)) {
+        const movement = (Math.random() - 0.5) * quote.price * 0.0018;
+        quote.price = Math.max(0.01, Math.round((quote.price + movement) * 100) / 100);
+        quote.history.push(quote.price);
+        if (quote.history.length > 48) quote.history.shift();
+        for (const order of account.orders) {
+          if (order.status !== "WORKING" || order.symbol !== symbol) continue;
+          const crossed = order.side === "BUY" ? quote.price <= order.price : quote.price >= order.price;
+          if (!crossed) continue;
+          executeOrder(order, quote.price);
+          showNotice(`Practice ${order.side.toLowerCase()} limit order PT-${order.id} filled at ${money(quote.price)}.`, "success");
+          saveAccount();
+        }
+      }
+      renderAll();
+    }
+
+    el("buyButton").addEventListener("click", () => {
+      side = "BUY";
+      el("buyButton").classList.add("active");
+      el("sellButton").classList.remove("active");
+      el("buyButton").setAttribute("aria-pressed", "true");
+      el("sellButton").setAttribute("aria-pressed", "false");
+      updateEstimate();
+    });
+    el("sellButton").addEventListener("click", () => {
+      side = "SELL";
+      el("sellButton").classList.add("active");
+      el("buyButton").classList.remove("active");
+      el("sellButton").setAttribute("aria-pressed", "true");
+      el("buyButton").setAttribute("aria-pressed", "false");
+      updateEstimate();
+    });
+    el("orderType").addEventListener("change", () => {
+      const limit = el("orderType").value === "LIMIT";
+      el("limitPriceWrap").classList.toggle("hidden", !limit);
+      if (limit) el("limitPrice").value = market[activeSymbol].price.toFixed(2);
+      updateEstimate();
+    });
+    el("quantity").addEventListener("input", updateEstimate);
+    el("limitPrice").addEventListener("input", updateEstimate);
+    el("orderForm").addEventListener("submit", submitOrder);
+    el("resetButton").addEventListener("click", () => {
+      if (!window.confirm("Reset your virtual cash, holdings, and practice-order history?")) return;
+      account = emptyAccount();
+      saveAccount();
+      showNotice("Practice account reset to $100,000 in virtual cash.", "success");
+      renderAll();
+    });
+    window.addEventListener("resize", drawChart);
+
+    if (startupWarning) showNotice(startupWarning, "error");
+    renderAll();
+    window.setInterval(stepMarket, 2000);
   </script>
 </body>
 </html>
